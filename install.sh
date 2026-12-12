@@ -181,17 +181,16 @@ if pgrep -x Xorg >/dev/null 2>&1 || pgrep -x X >/dev/null 2>&1; then
     warn "then log in on a TTY and run this script there."
 fi
 
-INSTALL_ARGS=()
-if ((DKMS)); then
-    INSTALL_ARGS+=("--dkms")
-fi
-
 if ((DRY_RUN)); then
     log "dry run: system checks passed"
     echo
     echo "Would clone/update: $REPO_URL"
     echo "                  -> $SRC_DIR"
-    echo "Would run:         (cd $SRC_DIR && ./install ${INSTALL_ARGS[*]})"
+    if ((DKMS)); then
+        echo "Would run:         (cd $SRC_DIR && ./install --dkms)"
+    else
+        echo "Would run:         (cd $SRC_DIR && ./install)"
+    fi
     echo
     echo "Then the NVIDIA installer fetches 470.256.02 (~260 MB), applies the"
     echo "kernel patches, builds and installs the modules, and asks for a reboot."
