@@ -100,8 +100,23 @@ dep_hint() {
             printf '  sudo dnf install %s\n' "$pkg" ;;
         arch|manjaro|endeavouros)
             printf '  sudo pacman -S %s\n' "$pkg" ;;
+        opensuse*|suse*)
+            printf '  sudo zypper install %s\n' "$pkg" ;;
         *)
             printf '  install %s with your package manager\n' "$pkg" ;;
+    esac
+}
+
+headers_hint() {
+    case "$DISTRO" in
+        fedora|rhel|centos)
+            printf '  sudo dnf install kernel-devel-%s kernel-headers\n' "$KERNEL" ;;
+        arch|manjaro|endeavouros)
+            printf '  sudo pacman -S linux-headers\n' ;;
+        opensuse*|suse*)
+            printf '  sudo zypper install kernel-devel\n' ;;
+        *)
+            dep_hint "linux-headers-$KERNEL" ;;
     esac
 }
 
@@ -134,7 +149,7 @@ fi
 KERNEL="$(uname -r)"
 if [[ ! -e "/lib/modules/$KERNEL/build" ]]; then
     printf 'error: kernel headers missing for %s\n' "$KERNEL" >&2
-    dep_hint "linux-headers-$KERNEL" >&2
+    headers_hint >&2
     exit 1
 fi
 

@@ -105,6 +105,69 @@ the three above are the ones with distribution-level testing.
 
 ---
 
+## After the reboot
+
+Check that the module built for the running kernel and that the GPU is alive:
+
+```sh
+nvidia-smi
+cat /proc/driver/nvidia/version     # expect 470.256.02
+dkms status | grep -i nvidia
+glxinfo -B | head -12               # OpenGL renderer
+modinfo nvidia | head -6
+```
+
+`nvidia-smi` should list the Kepler card and the 470.256.02 version. If DKMS
+reports the module as `installed` for a different kernel than `uname -r`, the
+headers for the new kernel were missing when it was installed: boot the old
+kernel, install the headers, then run `sudo dkms autoinstall`.
+
+## If something goes wrong
+
+- **Module did not build.** The compiler log is in
+  `/var/lib/dkms/nvidia/*/build/make.log`; `sudo dkms autoinstall` retries.
+  A failure on a very new kernel usually means the patch set is behind —
+  update it (`git -C ~/.cache/nvidia-470-modern-linux/src pull`) or use the
+  distro package route.
+- **Module built but will not load.** `dmesg | grep -i nvidia` and
+  `journalctl -k -b | grep -i nvidia` name the reason. On Secure Boot systems
+  it is almost always an unsigned module: enroll the MOK key or disable
+  Secure Boot.
+- **Black screen or no X.** 470 has no GBM Wayland support, so choose an X11
+  session at the login screen. If X does not start at all, switch to a TTY
+  (`Ctrl+Alt+F3`) and check `Xorg.0.log`; `sudo nvidia-xconfig` can regenerate
+  a minimal `xorg.conf`, but it is rarely needed on modern distributions.
+- **A previous official `.run` install is in the way.** Remove it first with
+  `sudo /usr/bin/nvidia-uninstall`, reboot, then run this installer.
+- **Kernel updated and the screen is stuck at boot.** Pick the previous kernel
+  in the bootloader, let DKMS rebuild for the new one (`sudo dkms autoinstall`),
+  then reboot again.
+
+## Uninstall
+
+If the driver came from this script (the NVIDIA `.run` installer):
+
+```sh
+sudo /usr/bin/nvidia-uninstall
+sudo dkms status | grep -i nvidia        # remove leftovers if any remain
+sudo reboot
+```
+
+For the distribution packages use the package manager instead:
+
+```sh
+# Debian / Ubuntu
+sudo apt purge 'nvidia-tesla-470*'
+
+# Fedora
+sudo dnf remove akmod-nvidia-470xx xorg-x11-drv-nvidia-470xx
+```
+
+After uninstalling, the kernel falls back to `nouveau`; keep an X11 session and
+a working `nouveau` blacklist-free config until the next driver is installed.
+
+---
+
 ## Gaming on modern kernels
 
 Kepler still runs older titles and emulators fine, and the 470 branch keeps
@@ -135,3 +198,8 @@ curl -fsSL https://raw.githubusercontent.com/semenchikpaha/kepler-llm/main/insta
 ```
 
 Install the driver from this page first, reboot, then run the engine.
+
+---
+
+The wrapper script and this documentation are MIT-licensed (see `LICENSE`).
+The NVIDIA driver and the kernel patches keep their own licenses.
