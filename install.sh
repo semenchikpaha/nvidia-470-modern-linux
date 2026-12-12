@@ -220,6 +220,10 @@ fi
 cd "$SRC_DIR"
 log "running the patched NVIDIA installer (it will ask for sudo)"
 log "kernel: $KERNEL, DKMS: $([[ $DKMS -eq 1 ]] && echo yes || echo no)"
-./install "${INSTALL_ARGS[@]}"
+if ((DKMS)); then
+    ./install --dkms
+else
+    ./install
+fi
 
 log "done. Reboot to load the new module."
